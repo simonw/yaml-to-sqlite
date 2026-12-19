@@ -19,7 +19,6 @@ import json
 )
 def cli(db_path, table, yaml_file, pk, single_column):
     "Convert YAML files to SQLite"
-    db = sqlite_utils.Database(db_path)
     docs = yaml.safe_load(yaml_file)
     if single_column:
         if not isinstance(docs, list):
@@ -28,6 +27,17 @@ def cli(db_path, table, yaml_file, pk, single_column):
             )
         docs = [{single_column: value} for value in docs]
         pk = single_column
+    else:
+        if not isinstance(docs, list):
+            raise click.ClickException("Expected a YAML list of mappings")
+        for index, record in enumerate(docs, 1):
+            if not isinstance(record, dict):
+                raise click.ClickException(
+                    "Expected a mapping at item {}. Use --single-column for a list of values.".format(
+                        index
+                    )
+                )
+    db = sqlite_utils.Database(db_path)
     # We round-trip the docs to JSON to ensure anything unexpected
     # like date objects is converted to valid JSON values
     docs = json.loads(json.dumps(docs, default=str))

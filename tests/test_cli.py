@@ -104,3 +104,22 @@ def test_alters_if_necessary(tmpdir):
         "nested_with_date": str,
         "new_column": str,
     }
+
+
+def test_invalid_record_before_insert(tmpdir):
+    path = str(tmpdir / "data.db")
+    result = CliRunner().invoke(
+        cli.cli, [path, "items", "-"], input="- name: apple\n- banana\n"
+    )
+    assert result.exit_code == 1
+    assert "Expected a mapping at item 2" in result.output
+    assert not sqlite_utils.Database(path)["items"].exists()
+
+
+def test_expected_list(tmpdir):
+    for document in ("", "name: apple", "apple"):
+        result = CliRunner().invoke(
+            cli.cli, [str(tmpdir / "data.db"), "items", "-"], input=document
+        )
+        assert result.exit_code == 1
+        assert "Expected a YAML list" in result.output
